@@ -82,6 +82,7 @@ input[type=range]{width:100%;margin:18px 0 6px;accent-color:var(--orange);height
 .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
 .lbl{display:block;font-weight:700;margin-bottom:8px}
 .fixed{min-height:46px;display:flex;align-items:center;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:600 16px Inter,sans-serif;padding:0 12px;white-space:nowrap}
+.ufsel{width:100%;min-height:50px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:600 16px Inter,sans-serif;padding:0 12px;margin-bottom:16px}
 .row2 input,.row2 select{width:100%;min-height:46px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:600 16px Inter,sans-serif;padding:0 12px}
 .hint{font-size:13px;color:var(--muted);margin:14px 0 0}
 .out{background:linear-gradient(160deg,var(--blue),var(--deep));color:#fff;border:0;display:flex;flex-direction:column}
@@ -233,11 +234,13 @@ footer{background:var(--navy);color:#a9bbdc;font-size:14px;padding:26px max(5vw,
     <div class="money"><span>R$</span><input id="conta" type="text" inputmode="numeric" value="500" aria-label="Valor da conta em reais"></div>
     <input id="slide" type="range" min="100" max="2500" step="10" value="500" aria-label="Ajustar valor da conta">
     <div class="presets" id="presets"></div>
+    <label for="uf" style="margin-top:4px">Seu estado e distribuidora</label>
+    <select id="uf" class="ufsel"></select>
     <div class="row2">
-     <div><span class="lbl">Tarifa com impostos</span><div class="fixed">R$ 1,37 por kWh</div><input id="tarifa" type="hidden" value="1,37"></div>
+     <div><span class="lbl">Tarifa com impostos</span><div class="fixed" id="tarifaTxt">R$ 1,37 por kWh</div><input id="tarifa" type="hidden" value="1,37"></div>
      <div><label for="minimo">Tipo de ligação</label><select id="minimo"><option value="30">Monofásica</option><option value="50" selected>Bifásica</option><option value="100">Trifásica</option></select></div>
     </div>
-    <p class="hint">Tarifa residencial da Equatorial Pará com impostos: R$ 1,043/kWh (tarifa Aneel, reajuste de agosto/2026) + ICMS de 19% + PIS/Cofins ≈ <b>R$ 1,37 por kWh</b>. Pela regra da Equatorial, sempre fica a taxa mínima (30, 50 ou 100 kWh, conforme a ligação) e a iluminação pública. O resultado é uma simulação; o orçamento final é feito pela nossa equipe.</p>
+    <p class="hint" id="hint">Tarifa residencial (B1) da distribuidora publicada pela Aneel + ICMS do estado + PIS/Cofins. Valores atualizados em dezembro/2026. Pela regra da Aneel, sempre fica a taxa mínima (30, 50 ou 100 kWh, conforme a ligação) e a iluminação pública. O resultado é uma simulação; o orçamento final é feito pela nossa equipe.</p>
    </div>
    <div class="panel out" aria-live="polite">
     <span class="k">Kit recomendado para você</span>
@@ -360,12 +363,20 @@ const conta=$('conta'),slide=$('slide'),tarifa=$('tarifa'),minimo=$('minimo');
 $('cards').innerHTML=KITS.map(([g,p],i)=>`<div class="c" id="k${i}"><span class="flag">Ideal pra você</span>
  <span class="u">Geração estimada</span><div class="g">${g.toLocaleString('pt-BR')} <small>kWh/mês</small></div>
  <div class="p"><small>R$ </small>${p.toLocaleString('pt-BR')}<small>,00</small></div>
- <span class="eco">Para contas de até ~${brl(Math.round(g*1.37/10)*10)} por mês</span>
+ <span class="eco" data-g="${g}"></span>
  <a target="_blank" rel="noopener" href="${wa('Olá! Vim pelo site e tenho interesse no kit de '+g+' kWh/mês ('+brl(p,1)+').')}">Quero este kit</a></div>`).join('');
 
 $('presets').innerHTML=[200,350,500,800,1200,2000].map(v=>`<button type="button" data-v="${v}">${brl(v)}</button>`).join('');
 $('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;conta.value=b.dataset.v;slide.value=b.dataset.v;calc()});
 
+const UFS=[['AC','Energisa AC',.830,19],['AL','Equatorial AL',.851,20.5],['AP','Equatorial AP',.825,18],['AM','Amazonas Energia',.876,20],['BA','Neoenergia Coelba',.878,20.5],['CE','Enel CE',.702,20],['DF','Neoenergia Brasília',.834,20],['ES','EDP ES',.844,17],['GO','Equatorial GO',.954,19],['MA','Equatorial MA',.889,23],['MT','Energisa MT',.899,17],['MS','Energisa MS',.987,17],['MG','Cemig',.903,18],['MG','Energisa Minas Rio',.919,18],['PA','Equatorial PA',1.043,19],['PB','Energisa PB',.710,20],['PR','Copel',.768,19.5],['PE','Neoenergia Pernambuco',.844,20.5],['PI','Equatorial PI',1.005,22.5],['RJ','Light',.881,22],['RJ','Enel RJ',1.061,22],['RN','Neoenergia Cosern',.776,20],['RS','CEEE Equatorial',1.004,17],['RS','RGE',.945,17],['RO','Energisa RO',.762,19.5],['RR','Roraima Energia',.673,20],['SC','Celesc',.760,17],['SP','Enel SP',.789,18],['SP','CPFL Paulista',.739,18],['SP','CPFL Piratininga',.759,18],['SP','Elektro',.892,18],['SP','EDP SP',.802,18],['SE','Energisa SE',.755,19],['TO','Energisa TO',.993,20]];
+const PISCOF=5;
+const finalT=([,,b,i])=>Math.round(b/(1-(i+PISCOF)/100)*100)/100;
+const uf=$('uf');
+uf.innerHTML=UFS.map((u,i)=>`<option value="${i}">${u[0]} – ${u[1]}</option>`).join('');
+uf.value=String(UFS.findIndex(u=>u[0]==='PA'));
+function setUf(){const u=UFS[+uf.value];const t=finalT(u);tarifa.value=String(t).replace('.',',');$('tarifaTxt').textContent=t.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+' por kWh';$('hint').firstChild.textContent=`Tarifa residencial (B1) da ${u[1]}: R$ ${u[2].toLocaleString('pt-BR',{minimumFractionDigits:3})}/kWh (Aneel) + ICMS de ${String(u[3]).replace('.',',')}% (${u[0]}) + PIS/Cofins ≈ ${t.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})} por kWh. Valores atualizados em dezembro/2026. Pela regra da Aneel, sempre fica a taxa mínima (30, 50 ou 100 kWh, conforme a ligação) e a iluminação pública. O resultado é uma simulação; o orçamento final é feito pela nossa equipe.`;
+ document.querySelectorAll('.eco[data-g]').forEach(s=>s.textContent='Para contas de até ~'+brl(Math.round(+s.dataset.g*t/10)*10)+' por mês');}
 function calc(){
  const bill=num(conta.value),t=Math.max(num(tarifa.value),.1),mn=Math.max(num(minimo.value),0);
  const cons=bill/t;
@@ -382,14 +393,16 @@ function calc(){
   const cov=cons>0?Math.min(g/cons,1):1;
  $('r1').textContent=brl(eco*12);$('rBar').style.width=(cov*100).toFixed(0)+'%';
   $('rCov').textContent=big?'Consumo acima de 2.000 kWh: fazemos um projeto personalizado':'Kit cobre 100% do seu consumo';
- $('rWa').href=wa(big?`Olá! Minha conta de luz é de ${brl(bill)} e preciso de um projeto sob medida.`:`Olá! Fiz a simulação no site: conta de ${brl(bill)}, kit de ${g} kWh/mês (${brl(p,1)}). Quero um orçamento.`);
+ $('rWa').href=wa(big?`Olá! Minha conta de luz é de ${brl(bill)} e preciso de um projeto sob medida.`:`Olá! Fiz a simulação no site (${UFS[+uf.value][0]}): conta de ${brl(bill)}, kit de ${g} kWh/mês (${brl(p,1)}). Quero um orçamento.`);
  document.querySelectorAll('.c').forEach((c,j)=>c.classList.toggle('on',j===i&&!big));
  try{localStorage.setItem('xs-conta',String(bill))}catch(e){}
 }
 conta.addEventListener('input',()=>{const v=num(conta.value);if(v>=100&&v<=2500)slide.value=v;calc()});
 conta.addEventListener('blur',()=>{conta.value=Math.round(num(conta.value))||''});
 slide.addEventListener('input',()=>{conta.value=slide.value;calc()});
-tarifa.addEventListener('input',calc);minimo.addEventListener('change',calc);
+minimo.addEventListener('change',calc);uf.addEventListener('change',()=>{setUf();calc();try{localStorage.setItem('xs-uf',uf.value)}catch(e){}});
+try{const v=localStorage.getItem('xs-uf');if(v&&UFS[+v])uf.value=v}catch(e){}
+setUf();
 try{const s=localStorage.getItem('xs-conta');if(s){conta.value=s;slide.value=s}}catch(e){}
 calc();
 const lb=$('lb');
