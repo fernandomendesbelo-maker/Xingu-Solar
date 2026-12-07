@@ -256,7 +256,7 @@ footer{background:var(--navy);color:#a9bbdc;font-size:14px;padding:26px max(5vw,
     <div class="kit" style="font-size:clamp(30px,4.4vw,44px);color:#fff" id="r1">R$ 5.184</div>
     <div class="bar"><i id="rBar" style="width:100%"></i></div>
     <span class="k" id="rCov" style="margin-bottom:20px">Kit cobre 100% do seu consumo</span>
-    <a class="btn wa" id="rWa" href="https://wa.me/5593991185178?text=Ol%C3%A1%21%20Vim%20pelo%20site%20e%20quero%20um%20or%C3%A7amento%20de%20energia%20solar." target="_blank" rel="noopener"><svg><use href="#wa"/></svg>Quero este kit</a>
+    <a class="btn wa" id="rWa" href="https://wa.me/5593991185178?text=Ol%C3%A1%21%20Vim%20pelo%20site%20e%20quero%20um%20or%C3%A7amento%20de%20energia%20solar." target="_blank" rel="noopener"><svg><use href="#wa"/></svg><span id="rWaTxt">Quero este kit</span></a>
    </div>
   </div>
  </div>
@@ -386,16 +386,18 @@ function calc(){
  const covered=Math.min(cons,g);
  const eco=Math.round(Math.max(Math.min(bill-mn*t,covered*t),0));
  const months=eco>0?p/eco:Infinity;
- $('rKit').textContent=big?'Projeto sob medida':g.toLocaleString('pt-BR')+' kWh/mês';
- $('rPrice').textContent=big?'A partir de '+brl(p,1)+' (kit de 2.000 kWh)':brl(p,1);
+ const small=!big&&months>72;
+ $('rKit').textContent=big?'Projeto sob medida':small?'Kit sob medida':g.toLocaleString('pt-BR')+' kWh/mês';
+ $('rPrice').textContent=big?'A partir de '+brl(p,1)+' (kit de 2.000 kWh)':small?'Kit menor, no tamanho da sua conta':brl(p,1);
  $('rCons').textContent=Math.round(cons).toLocaleString('pt-BR')+' kWh';
  $('rEco').textContent=brl(eco);
- $('rPay').textContent=!isFinite(months)?'—':months<24?Math.round(months)+' meses':(months/12).toLocaleString('pt-BR',{maximumFractionDigits:1})+' anos';
-  const cov=cons>0?Math.min(g/cons,1):1;
+ $('rPay').textContent=small?'Sob consulta':!isFinite(months)?'—':months<24?Math.round(months)+' meses':(months/12).toLocaleString('pt-BR',{maximumFractionDigits:1})+' anos';
+ const cov=cons>0?Math.min(g/cons,1):1;
  $('r1').textContent=brl(eco*12);$('rBar').style.width=(cov*100).toFixed(0)+'%';
-  $('rCov').textContent=big?'Consumo acima de 2.000 kWh: fazemos um projeto personalizado':'Kit cobre 100% do seu consumo';
- $('rWa').href=wa(big?`Olá! Minha conta de luz é de ${brl(bill)} e preciso de um projeto sob medida.`:`Olá! Fiz a simulação no site (${UFS[+uf.value][0]}): conta de ${brl(bill)}, kit de ${g} kWh/mês (${brl(p,1)}). Quero um orçamento.`);
- document.querySelectorAll('.c').forEach((c,j)=>c.classList.toggle('on',j===i&&!big));
+ $('rCov').textContent=big?'Consumo acima de 2.000 kWh: fazemos um projeto personalizado':small?'Sua conta é baixa: montamos um kit menor, no tamanho certo pra você. Chama no WhatsApp!':'Kit cobre 100% do seu consumo';
+ $('rWa').href=wa(big?`Olá! Minha conta de luz é de ${brl(bill)} e preciso de um projeto sob medida.`:small?`Olá! Fiz a simulação no site (${UFS[+uf.value][0]}): minha conta é de ${brl(bill)} e quero um kit menor sob medida.`:`Olá! Fiz a simulação no site (${UFS[+uf.value][0]}): conta de ${brl(bill)}, kit de ${g} kWh/mês (${brl(p,1)}). Quero um orçamento.`);
+ $('rWaTxt').textContent=small||big?'Pedir orçamento sob medida':'Quero este kit';
+ document.querySelectorAll('.c').forEach((c,j)=>c.classList.toggle('on',j===i&&!big&&!small));
  try{localStorage.setItem('xs-conta',String(bill))}catch(e){}
 }
 conta.addEventListener('input',()=>{const v=num(conta.value);if(v>=100&&v<=2500)slide.value=v;calc()});
